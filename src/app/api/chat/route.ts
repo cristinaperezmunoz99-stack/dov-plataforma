@@ -81,9 +81,10 @@ export async function POST(request: NextRequest) {
   // 1b. Suscripción y límites del plan (antes de cualquier gasto)
   const usage = await getUsageStatus();
   if (usage.blocked) {
-    return usage.reason === "no_plan"
-      ? fail(402, es.usage.noPlan)
-      : fail(429, es.usage.limitReached(formatDate(usage.periodEnd ?? usage.periodStart)));
+    if (usage.reason === "no_plan") return fail(402, es.usage.noPlan);
+    if (usage.reason === "beta_ended") return fail(402, es.usage.betaEnded);
+    if (usage.betaDaysLeft !== null) return fail(429, es.usage.betaLimit);
+    return fail(429, es.usage.limitReached(formatDate(usage.periodEnd ?? usage.periodStart)));
   }
 
   // 2. Validación de la entrada
@@ -180,6 +181,9 @@ export async function POST(request: NextRequest) {
     });
   };
 
+  // Id de la respuesta conocido de antemano: el cliente lo necesita para valorarla.
+  const assistantMessageId = crypto.randomUUID();
+
   const work = (async () => {
     try {
       const result = await aiProvider.streamChat(
@@ -194,6 +198,7 @@ export async function POST(request: NextRequest) {
 
       if (result.text.trim()) {
         const { error } = await admin.from("messages").insert({
+          id: assistantMessageId,
           conversation_id: conversation.id,
           user_id: userId,
           role: "assistant",
@@ -234,6 +239,7 @@ export async function POST(request: NextRequest) {
       "Content-Type": "text/plain; charset=utf-8",
       "Cache-Control": "no-store",
       "X-Accel-Buffering": "no",
+      "X-Message-Id": assistantMessageId,
     },
   });
 }

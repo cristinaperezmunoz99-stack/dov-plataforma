@@ -30,6 +30,8 @@ Eres responsable de custodiar tu contraseña. Te recomendamos activar la verific
 
 ## 5. Suscripción
 
+Durante la fase de prueba (beta), el acceso es por invitación, gratuito y limitado en días y en número de respuestas de los asistentes. Al terminar, el uso de los asistentes requiere suscripción; tus casos siguen disponibles.
+
 El acceso a los asistentes requiere una suscripción de pago. Precio, límites de uso y funciones de cada plan se muestran antes de contratar. Puedes cancelar en cualquier momento desde la gestión de tu suscripción; mantienes el acceso hasta el final del periodo pagado. Sin suscripción activa puedes entrar, consultar y gestionar tus casos, pero no usar los asistentes.
 
 ## 6. Disponibilidad y cambios
@@ -73,6 +75,7 @@ Hay dos situaciones distintas:
 | Suscripción y facturación | Cobrar y gestionar el plan | Contrato y obligaciones legales |
 | Registro de uso de la IA (tokens, coste, sin contenido) | Aplicar los límites del plan y controlar costes | Ejecución del contrato |
 | Registro de seguridad (accesos, cambios de contraseña, IP y navegador) | Proteger tu cuenta y detectar accesos indebidos | Interés legítimo en la seguridad del servicio |
+| Valoraciones de las respuestas (útil / no útil y comentario opcional) | Mejorar los asistentes | Interés legítimo; es voluntario |
 | Contenido de los casos y conversaciones | Prestar el servicio por tu cuenta | Contrato de encargo (art. 28 RGPD) |
 
 No usamos tus datos para publicidad, no los vendemos y no los usamos para entrenar modelos de IA.

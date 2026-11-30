@@ -49,8 +49,17 @@ export async function getConversation(caseId: string, conversationId: string) {
       .order("created_at"),
   ]);
 
+  const assistantIds = (messages ?? []).filter((m) => m.role === "assistant").map((m) => m.id);
+  const { data: feedbackRows } = assistantIds.length
+    ? await supabase.from("message_feedback").select("message_id, rating, comment").in("message_id", assistantIds)
+    : { data: [] as { message_id: string; rating: string; comment: string | null }[] };
+  const feedback = Object.fromEntries(
+    (feedbackRows ?? []).map((f) => [f.message_id, { rating: f.rating as "up" | "down", comment: f.comment }]),
+  );
+
   return {
     ...conversation,
+    feedback,
     assistant_name: assistant?.name ?? "",
     assistant_active: assistant?.active ?? false,
     assistant_save_targets: assistant?.save_targets ?? [],

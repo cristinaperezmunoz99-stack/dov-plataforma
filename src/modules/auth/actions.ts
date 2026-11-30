@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { es } from "@/lib/i18n/es";
 import { logSecurityEvent } from "@/lib/security/events";
@@ -56,12 +57,19 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
     return { error: es.rateLimit.tooMany };
   }
 
+  // Comprobación previa del código (el canje real lo hace la base de datos al crear la cuenta).
+  const { data: inviteOk, error: inviteError } = await createAdminClient().rpc("invitation_available", {
+    p_code: parsed.data.invite,
+  });
+  if (inviteError) console.error("invitation check", inviteError.code);
+  if (!inviteOk) return { fieldErrors: { invite: es.auth.signup.inviteInvalid } };
+
   const supabase = await createClient();
   const { error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
-      data: { name: parsed.data.name, legal: LEGAL_VERSIONS },
+      data: { name: parsed.data.name, legal: LEGAL_VERSIONS, invite: parsed.data.invite },
       emailRedirectTo: `${await getOrigin()}/auth/confirm?next=/dashboard`,
     },
   });

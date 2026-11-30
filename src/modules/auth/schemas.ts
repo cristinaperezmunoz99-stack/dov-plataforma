@@ -15,6 +15,11 @@ export const signupSchema = z.object({
   name: z.string().trim().min(1, v.required).max(120, v.nameMax),
   email,
   password,
+  invite: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9]{8,16}$/, es.auth.signup.inviteInvalid),
   acceptLegal: z.literal("on", { error: es.legal.acceptRequired }),
 });
 

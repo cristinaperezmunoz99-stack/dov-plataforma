@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { isAdminEmail } from "@/lib/admin";
 import { requireUser } from "@/lib/auth";
 import { es } from "@/lib/i18n/es";
 import { SidebarNav } from "@/components/app-shell/sidebar-nav";
@@ -26,8 +27,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="flex min-h-full flex-1 flex-col md:flex-row">
       <aside className="bg-night-dots flex shrink-0 flex-col gap-7 px-4 py-6 text-on-night md:sticky md:top-0 md:h-screen md:w-68 md:overflow-y-auto print:hidden">
-        <BrandMark tone="night" />
-        <SidebarNav recent={recent} />
+        <BrandMark tone="night" badge={es.usage.betaBadge} />
+        <SidebarNav recent={recent} isAdmin={isAdminEmail(user.email)} />
         <div className="mt-auto flex items-center gap-3 border-t border-on-night/15 px-2 pt-4">
           <span
             aria-hidden="true"

@@ -23,12 +23,19 @@ const items = [
 
 export type RecentCase = { id: string; code: string; accent: string };
 
-export function SidebarNav({ recent }: { recent: RecentCase[] }) {
+const adminItem = {
+  href: "/admin",
+  label: es.admin.nav,
+  icon: <path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z" />,
+};
+
+export function SidebarNav({ recent, isAdmin = false }: { recent: RecentCase[]; isAdmin?: boolean }) {
   const pathname = usePathname();
+  const navItems = isAdmin ? [...items, adminItem] : items;
   return (
     <>
       <nav aria-label={es.nav.main} className="flex flex-col gap-1">
-        {items.map((item) => {
+        {navItems.map((item) => {
           const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
           return (
             <Link

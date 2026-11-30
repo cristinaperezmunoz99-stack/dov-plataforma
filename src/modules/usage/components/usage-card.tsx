@@ -12,7 +12,7 @@ export function UsageCard({ usage }: { usage: UsageStatus }) {
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="eyebrow text-primary">{t.title}</h2>
+        <h2 className="eyebrow text-primary">{usage.betaDaysLeft !== null ? t.betaTitle : t.title}</h2>
         <span className="text-caption text-ink-muted">{usage.plan ? t.planName(usage.plan.name) : t.noPlanShort}</span>
       </div>
       {usage.plan ? (
@@ -29,11 +29,19 @@ export function UsageCard({ usage }: { usage: UsageStatus }) {
             <div className={`h-full rounded-full ${barTone}`} style={{ width: `${Math.round(ratio * 100)}%` }} />
           </div>
           <p className="text-body-sm text-ink-muted">
-            {usage.blocked ? t.limitReached(renewal) : usage.nearLimit ? t.nearLimit(usage.remaining) : t.renews(renewal)}
+            {usage.blocked
+              ? usage.betaDaysLeft !== null
+                ? t.betaLimit
+                : t.limitReached(renewal)
+              : usage.nearLimit
+                ? t.nearLimit(usage.remaining)
+                : usage.betaDaysLeft !== null
+                  ? t.betaDaysLeft(usage.betaDaysLeft)
+                  : t.renews(renewal)}
           </p>
         </>
       ) : (
-        <p className="text-body-sm text-ink-muted">{t.noPlan}</p>
+        <p className="text-body-sm text-ink-muted">{usage.reason === "beta_ended" ? t.betaEnded : t.noPlan}</p>
       )}
     </section>
   );

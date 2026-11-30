@@ -60,7 +60,7 @@ export function LoginForm({
   );
 }
 
-export function SignupForm() {
+export function SignupForm({ invite = "" }: { invite?: string }) {
   const [state, action, pending] = useActionState(signUp, initial);
   if (state.success) {
     return (
@@ -78,6 +78,7 @@ export function SignupForm() {
         <Field label={es.common.name} name="name" autoComplete="name" required error={state.fieldErrors?.name} />
         <Field label={es.common.email} name="email" type="email" autoComplete="email" required error={state.fieldErrors?.email} />
         <Field label={es.common.password} name="password" type="password" autoComplete="new-password" required hint={t.signup.passwordHint} error={state.fieldErrors?.password} />
+        <Field label={t.signup.inviteLabel} name="invite" autoComplete="off" autoCapitalize="characters" required hint={t.signup.inviteHint} error={state.fieldErrors?.invite} defaultValue={invite} />
         <p className="text-body-sm text-ink-muted">{t.signup.privacyNote}</p>
         <div className="flex flex-col gap-1">
           <label className="flex items-start gap-2 text-body-sm text-ink">

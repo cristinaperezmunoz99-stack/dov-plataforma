@@ -257,6 +257,90 @@ export type Database = {
         }
         Relationships: []
       }
+      beta_access: {
+        Row: {
+          ends_at: string
+          invitation_id: string | null
+          starts_at: string
+          user_id: string
+        }
+        Insert: {
+          ends_at: string
+          invitation_id?: string | null
+          starts_at?: string
+          user_id: string
+        }
+        Update: {
+          ends_at?: string
+          invitation_id?: string | null
+          starts_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      invitations: {
+        Row: {
+          code: string
+          created_at: string
+          expires_at: string | null
+          id: string
+          max_uses: number
+          note: string | null
+          trial_days: number
+          uses: number
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          max_uses?: number
+          note?: string | null
+          trial_days?: number
+          uses?: number
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          max_uses?: number
+          note?: string | null
+          trial_days?: number
+          uses?: number
+        }
+        Relationships: []
+      }
+      message_feedback: {
+        Row: {
+          comment: string | null
+          created_at: string
+          id: string
+          message_id: string
+          rating: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          message_id: string
+          rating: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          message_id?: string
+          rating?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       memory_categories: {
         Row: {
           active: boolean
@@ -516,6 +600,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      invitation_available: {
+        Args: { p_code: string }
+        Returns: boolean
+      }
       my_usage_since: {
         Args: { p_since: string }
         Returns: { messages: number; cost_usd: number }[]

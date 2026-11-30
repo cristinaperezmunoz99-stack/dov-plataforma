@@ -26,7 +26,11 @@ export default async function ConversationPage({
   const usageNotice = usage.blocked
     ? usage.reason === "no_plan"
       ? es.usage.noPlan
-      : es.usage.limitReached(renewal)
+      : usage.reason === "beta_ended"
+        ? es.usage.betaEnded
+        : usage.betaDaysLeft !== null
+          ? es.usage.betaLimit
+          : es.usage.limitReached(renewal)
     : usage.nearLimit
       ? es.usage.nearLimit(usage.remaining)
       : null;
@@ -52,6 +56,7 @@ export default async function ConversationPage({
         conversationId={conversation.id}
         assistantName={conversation.assistant_name}
         initialMessages={conversation.messages}
+        feedback={conversation.feedback}
         disabled={!conversation.assistant_active || usage.blocked}
         usageNotice={conversation.assistant_active ? usageNotice : null}
       />

@@ -8,6 +8,7 @@ import { es } from "@/lib/i18n/es";
 import { STREAM_ERROR_MARKER } from "../stream";
 import type { SaveTarget } from "@/modules/clinical-work/targets";
 import { SaveActions } from "./save-actions";
+import { FeedbackButtons, type FeedbackValue } from "@/modules/feedback/components/feedback-buttons";
 
 type Message = { id: string; role: "user" | "assistant"; content: string };
 
@@ -23,6 +24,7 @@ export function Chat({
   starters = [],
   disabled,
   usageNotice,
+  feedback = {},
 }: {
   caseId: string;
   conversationId: string;
@@ -33,6 +35,7 @@ export function Chat({
   starters?: string[];
   disabled?: boolean;
   usageNotice?: string | null;
+  feedback?: Record<string, FeedbackValue>;
 }) {
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [input, setInput] = useState("");
@@ -78,6 +81,14 @@ export function Chat({
         return;
       }
 
+      // Sustituye el id provisional por el definitivo para poder valorar la respuesta.
+      let liveId = replyId;
+      const realId = res.headers.get("X-Message-Id");
+      if (realId) {
+        liveId = realId;
+        setMessages((prev) => prev.map((m) => (m.id === replyId ? { ...m, id: realId } : m)));
+      }
+
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let full = "";
@@ -86,12 +97,12 @@ export function Chat({
         if (done) break;
         full += decoder.decode(value, { stream: true });
         const visible = full.replace(STREAM_ERROR_MARKER, "");
-        setMessages((prev) => prev.map((m) => (m.id === replyId ? { ...m, content: visible } : m)));
+        setMessages((prev) => prev.map((m) => (m.id === liveId ? { ...m, content: visible } : m)));
       }
 
       if (full.includes(STREAM_ERROR_MARKER)) {
         const visible = full.replace(STREAM_ERROR_MARKER, "").trim();
-        if (!visible) removePlaceholders(false);
+        if (!visible) setMessages((prev) => prev.filter((m) => m.id !== liveId));
         setError({ text: visible ? c.errors.interrupted : c.errors.generic, tone: "danger" });
       }
     } catch {
@@ -155,12 +166,17 @@ export function Chat({
                     <>
                       <Markdown>{m.content}</Markdown>
                       {!(pending && m.id === messages[messages.length - 1]?.id) ? (
-                        <SaveActions
-                          caseId={caseId}
-                          conversationId={conversationId}
-                          content={m.content}
-                          targets={targets}
-                        />
+                        <>
+                          <SaveActions
+                            caseId={caseId}
+                            conversationId={conversationId}
+                            content={m.content}
+                            targets={targets}
+                          />
+                          {!m.id.startsWith("a-") ? (
+                            <FeedbackButtons messageId={m.id} initial={feedback[m.id]} />
+                          ) : null}
+                        </>
                       ) : null}
                     </>
                   ) : (

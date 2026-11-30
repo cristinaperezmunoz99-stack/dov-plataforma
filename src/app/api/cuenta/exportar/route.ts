@@ -15,7 +15,7 @@ export async function GET() {
   const userId = claims?.claims?.sub;
   if (!userId) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
-  const [profile, cases, memory, resources, conversations, messages, usage, security, categories, assistants, legal, subscription] =
+  const [profile, cases, memory, resources, conversations, messages, usage, security, categories, assistants, legal, subscription, feedback, beta] =
     await Promise.all([
       supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
       supabase.from("cases").select("*").order("created_at"),
@@ -29,9 +29,11 @@ export async function GET() {
       supabase.from("assistants").select("id, slug, name"),
       supabase.from("legal_acceptances").select("document, version, accepted_at").order("accepted_at"),
       supabase.from("subscriptions").select("plan_id, status, current_period_start, current_period_end, cancel_at_period_end, created_at"),
+      supabase.from("message_feedback").select("message_id, rating, comment, created_at, updated_at"),
+      supabase.from("beta_access").select("starts_at, ends_at"),
     ]);
 
-  const failed = [profile, cases, memory, resources, conversations, messages, usage, security, categories, assistants, legal, subscription].find(
+  const failed = [profile, cases, memory, resources, conversations, messages, usage, security, categories, assistants, legal, subscription, feedback, beta].find(
     (r) => r.error,
   );
   if (failed?.error) {
@@ -54,6 +56,8 @@ export async function GET() {
     security_events: security.data,
     legal_acceptances: legal.data,
     subscription: subscription.data,
+    beta_access: beta.data,
+    feedback: feedback.data,
     reference: { memory_categories: categories.data, assistants: assistants.data },
   };
   const date = new Date().toISOString().slice(0, 10);
