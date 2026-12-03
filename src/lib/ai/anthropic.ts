@@ -15,6 +15,7 @@ export const anthropicProvider: AIProvider = {
     const stream = getClient().messages.stream({
       model: request.model,
       max_tokens: request.maxTokens,
+      ...(request.effort ? { output_config: { effort: request.effort } } : {}),
       system: request.system.map((b) => ({
         type: "text" as const,
         text: b.text,

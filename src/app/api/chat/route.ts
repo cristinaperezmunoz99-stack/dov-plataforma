@@ -2,7 +2,7 @@ import { after, NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { aiProvider } from "@/lib/ai";
 import { estimateCostUsd } from "@/lib/ai/pricing";
-import type { ChatTurn } from "@/lib/ai/provider";
+import { EFFORT_LEVELS, type ChatTurn, type Effort } from "@/lib/ai/provider";
 import { es } from "@/lib/i18n/es";
 import { missingLegalAcceptances } from "@/modules/legal/queries";
 import { formatDate } from "@/modules/cases/format";
@@ -58,6 +58,16 @@ function stableWindow<T extends { content: string }>(all: T[]): T[] {
 }
 
 /** Une mensajes consecutivos del mismo rol y garantiza que empieza por el usuario. */
+/**
+ * Esfuerzo de razonamiento por versión del asistente (config.effort). Por defecto "medium":
+ * con "high" (el valor de la API) las respuestas largas tardan minutos y pueden superar el
+ * tiempo máximo de la función, y el razonamiento oculto se cobra como salida.
+ */
+function effortFrom(config: unknown): Effort {
+  const value = (config as { effort?: unknown } | null)?.effort;
+  return EFFORT_LEVELS.includes(value as Effort) ? (value as Effort) : "medium";
+}
+
 function normalizeTurns(turns: ChatTurn[]): ChatTurn[] {
   const out: ChatTurn[] = [];
   for (const t of turns) {
@@ -137,7 +147,7 @@ export async function POST(request: NextRequest) {
 
   const { data: version, error: versionError } = await admin
     .from("assistant_versions")
-    .select("id, system_prompt, model, max_tokens, base_fragment")
+    .select("id, system_prompt, model, max_tokens, base_fragment, config")
     .eq("assistant_id", assistant.id)
     .eq("is_current", true)
     .maybeSingle();
@@ -211,6 +221,7 @@ export async function POST(request: NextRequest) {
         {
           model: version.model,
           maxTokens: version.max_tokens,
+          effort: effortFrom(version.config),
           system: [{ text: systemPrompt }, { text: caseContext, cache: true }],
           messages: withHistoryCache(normalizeTurns([...history, { role: "user", content: message }])),
         },

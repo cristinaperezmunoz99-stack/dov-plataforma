@@ -15,9 +15,14 @@ export type SystemBlock = {
   cache?: boolean;
 };
 
+export const EFFORT_LEVELS = ["low", "medium", "high"] as const;
+export type Effort = (typeof EFFORT_LEVELS)[number];
+
 export type ChatRequest = {
   model: string;
   maxTokens: number;
+  /** Cuánto piensa el modelo antes de responder. Más esfuerzo: más tiempo y más coste. */
+  effort?: Effort;
   system: SystemBlock[];
   messages: ChatTurn[];
 };

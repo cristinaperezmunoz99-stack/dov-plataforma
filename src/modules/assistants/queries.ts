@@ -1,14 +1,14 @@
 import "server-only";
-import { isAdminEmail } from "@/lib/admin";
+import { isTesterEmail } from "@/lib/admin";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 /**
- * Asistentes en prueba (audience = 'admins'): solo los ven y usan las cuentas de ADMIN_EMAILS.
+ * Asistentes en prueba (audience = 'admins'): solo los ven y usan las cuentas de ADMIN_EMAILS y TESTER_EMAILS.
  * Este filtro es de interfaz; el control que impide usarlos está en startConversation y en /api/chat.
  */
 export function canUseAssistant(audience: string, email: string) {
-  return audience === "all" || isAdminEmail(email);
+  return audience === "all" || isTesterEmail(email);
 }
 
 /** Solo datos públicos del asistente. Los prompts nunca salen de assistant_versions. */
@@ -19,7 +19,7 @@ export async function listActiveAssistants() {
     .from("assistants")
     .select("id, slug, name, description, save_targets, audience")
     .eq("active", true);
-  if (!isAdminEmail(user.email)) query = query.eq("audience", "all");
+  if (!isTesterEmail(user.email)) query = query.eq("audience", "all");
   const { data, error } = await query.order("sort_order");
   if (error) {
     console.error("listActiveAssistants", error.code);
