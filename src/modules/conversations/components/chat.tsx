@@ -156,8 +156,8 @@ export function Chat({
               <div
                 className={
                   m.role === "user"
-                    ? "max-w-4/5 rounded-lg rounded-br-sm bg-lavender-soft px-5 py-4 text-ink"
-                    : "w-full max-w-3xl rounded-lg rounded-tl-sm border border-border bg-surface px-6 py-5 text-ink"
+                    ? "min-w-0 max-w-4/5 rounded-lg rounded-br-sm bg-lavender-soft px-5 py-4 text-ink"
+                    : "w-full min-w-0 max-w-3xl rounded-lg rounded-tl-sm border border-border bg-surface px-6 py-5 text-ink"
                 }
               >
                 <p className={`mb-2 eyebrow ${m.role === "user" ? "text-primary-hover" : "text-primary"}`}>{m.role === "user" ? c.you : assistantName}</p>
@@ -183,7 +183,7 @@ export function Chat({
                     <p className="text-body text-ink-muted">…</p>
                   )
                 ) : (
-                  <p className="whitespace-pre-wrap text-body">{m.content}</p>
+                  <p className="whitespace-pre-wrap text-body wrap-break-word">{m.content}</p>
                 )}
               </div>
             </div>
