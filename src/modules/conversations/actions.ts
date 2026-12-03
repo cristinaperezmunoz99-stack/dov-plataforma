@@ -5,15 +5,24 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { canUseAssistant } from "@/modules/assistants/queries";
 
 const uuid = z.string().uuid();
 
 export async function startConversation(caseId: string, assistantId: string) {
-  await requireUser();
+  const user = await requireUser();
   if (!uuid.safeParse(caseId).success || !uuid.safeParse(assistantId).success) {
     redirect(`/casos`);
   }
   const supabase = await createClient();
+  const { data: assistant } = await supabase
+    .from("assistants")
+    .select("active, audience")
+    .eq("id", assistantId)
+    .maybeSingle();
+  if (!assistant?.active || !canUseAssistant(assistant.audience, user.email)) {
+    redirect(`/casos/${caseId}/asistentes`);
+  }
   const { data, error } = await supabase
     .from("conversations")
     .insert({ case_id: caseId, assistant_id: assistantId })

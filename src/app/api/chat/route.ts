@@ -7,6 +7,7 @@ import { es } from "@/lib/i18n/es";
 import { missingLegalAcceptances } from "@/modules/legal/queries";
 import { formatDate } from "@/modules/cases/format";
 import { getUsageStatus } from "@/modules/usage/queries";
+import { canUseAssistant } from "@/modules/assistants/queries";
 import { privacyBlockMessage } from "@/lib/privacy/pii-check";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -120,7 +121,7 @@ export async function POST(request: NextRequest) {
   const admin = createAdminClient();
   const { data: assistant, error: assistantError } = await admin
     .from("assistants")
-    .select("id, active")
+    .select("id, active, audience")
     .eq("id", conversation.assistant_id)
     .maybeSingle();
   if (assistantError) {
@@ -128,15 +129,35 @@ export async function POST(request: NextRequest) {
     return fail(503, t.unavailable);
   }
   if (!assistant?.active) return fail(409, t.unavailable);
+  if (assistant.audience !== "all") {
+    // Asistente en prueba: solo cuentas de administración.
+    const { data: profile } = await supabase.from("profiles").select("email").eq("id", userId).maybeSingle();
+    if (!profile || !canUseAssistant(assistant.audience, profile.email)) return fail(409, t.unavailable);
+  }
 
   const { data: version, error: versionError } = await admin
     .from("assistant_versions")
-    .select("id, system_prompt, model, max_tokens")
+    .select("id, system_prompt, model, max_tokens, base_fragment")
     .eq("assistant_id", assistant.id)
     .eq("is_current", true)
     .maybeSingle();
   if (versionError) console.error("chat load version", versionError.code, versionError.message);
   if (!version) return fail(503, t.unavailable);
+
+  // Base común compartida por varios asistentes (prompt_fragments, solo servidor).
+  let systemPrompt = version.system_prompt;
+  if (version.base_fragment) {
+    const { data: fragment, error: fragmentError } = await admin
+      .from("prompt_fragments")
+      .select("content")
+      .eq("slug", version.base_fragment)
+      .maybeSingle();
+    if (fragmentError || !fragment) {
+      console.error("chat load fragment", fragmentError?.code);
+      return fail(503, t.unavailable);
+    }
+    systemPrompt = `${fragment.content}\n\n${version.system_prompt}`;
+  }
 
   // 7. Contexto del caso e historial (cliente del usuario: RLS)
   const [caseContext, historyRes] = await Promise.all([
@@ -190,7 +211,7 @@ export async function POST(request: NextRequest) {
         {
           model: version.model,
           maxTokens: version.max_tokens,
-          system: [{ text: version.system_prompt }, { text: caseContext, cache: true }],
+          system: [{ text: systemPrompt }, { text: caseContext, cache: true }],
           messages: withHistoryCache(normalizeTurns([...history, { role: "user", content: message }])),
         },
         send,

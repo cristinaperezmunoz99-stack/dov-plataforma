@@ -20,6 +20,7 @@ export type Database = {
       assistant_versions: {
         Row: {
           assistant_id: string
+          base_fragment: string | null
           config: Json
           created_at: string
           id: string
@@ -31,6 +32,7 @@ export type Database = {
         }
         Insert: {
           assistant_id: string
+          base_fragment?: string | null
           config?: Json
           created_at?: string
           id?: string
@@ -42,6 +44,7 @@ export type Database = {
         }
         Update: {
           assistant_id?: string
+          base_fragment?: string | null
           config?: Json
           created_at?: string
           id?: string
@@ -56,6 +59,7 @@ export type Database = {
       assistants: {
         Row: {
           active: boolean
+          audience: string
           created_at: string
           description: string
           id: string
@@ -68,6 +72,7 @@ export type Database = {
         }
         Insert: {
           active?: boolean
+          audience?: string
           created_at?: string
           description?: string
           id?: string
@@ -80,6 +85,7 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          audience?: string
           created_at?: string
           description?: string
           id?: string
@@ -398,6 +404,24 @@ export type Database = {
           id?: string
           role?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      prompt_fragments: {
+        Row: {
+          content: string
+          slug: string
+          updated_at: string
+        }
+        Insert: {
+          content: string
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          content?: string
+          slug?: string
+          updated_at?: string
         }
         Relationships: []
       }

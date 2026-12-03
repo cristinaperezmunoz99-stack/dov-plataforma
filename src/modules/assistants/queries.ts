@@ -1,14 +1,26 @@
 import "server-only";
+import { isAdminEmail } from "@/lib/admin";
+import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+
+/**
+ * Asistentes en prueba (audience = 'admins'): solo los ven y usan las cuentas de ADMIN_EMAILS.
+ * Este filtro es de interfaz; el control que impide usarlos está en startConversation y en /api/chat.
+ */
+export function canUseAssistant(audience: string, email: string) {
+  return audience === "all" || isAdminEmail(email);
+}
 
 /** Solo datos públicos del asistente. Los prompts nunca salen de assistant_versions. */
 export async function listActiveAssistants() {
+  const user = await requireUser();
   const supabase = await createClient();
-  const { data, error } = await supabase
+  let query = supabase
     .from("assistants")
-    .select("id, slug, name, description, save_targets")
-    .eq("active", true)
-    .order("sort_order");
+    .select("id, slug, name, description, save_targets, audience")
+    .eq("active", true);
+  if (!isAdminEmail(user.email)) query = query.eq("audience", "all");
+  const { data, error } = await query.order("sort_order");
   if (error) {
     console.error("listActiveAssistants", error.code);
     throw new Error("No se pudieron cargar los asistentes");
