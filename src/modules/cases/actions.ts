@@ -58,7 +58,8 @@ export async function createCase(_prev: CaseFormState, formData: FormData): Prom
   }
 
   revalidatePath("/casos");
-  redirect(`/casos/${data.id}`);
+  // Tras crear el caso, directo a los asistentes: es lo siguiente que se hace.
+  redirect(`/casos/${data.id}/asistentes`);
 }
 
 export async function updateCase(
