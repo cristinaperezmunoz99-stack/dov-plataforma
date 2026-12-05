@@ -39,7 +39,7 @@ export default async function ConversationPage({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Link href={`/casos/${caseId}/conversaciones`} className="text-label text-ink-muted hover:text-ink">
+          <Link href={`/casos/${caseId}/asistentes`} className="text-label text-ink-muted hover:text-ink">
             ← {es.conversations.back}
           </Link>
           <h2 className="mt-2 text-heading text-ink">{conversation.assistant_name}</h2>

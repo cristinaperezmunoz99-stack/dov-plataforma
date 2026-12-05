@@ -23,6 +23,8 @@ export type ChatRequest = {
   maxTokens: number;
   /** Cuánto piensa el modelo antes de responder. Más esfuerzo: más tiempo y más coste. */
   effort?: Effort;
+  /** Si se activa, la generación se corta y se devuelve lo escrito hasta ese momento. */
+  signal?: AbortSignal;
   system: SystemBlock[];
   messages: ChatTurn[];
 };
@@ -34,6 +36,7 @@ export type ChatUsage = {
   cacheReadInputTokens: number;
 };
 
+/** stopReason "stopped": el usuario detuvo la respuesta; el uso de salida es entonces una estimación. */
 export type ChatResult = { text: string; usage: ChatUsage; stopReason: string | null };
 
 export interface AIProvider {

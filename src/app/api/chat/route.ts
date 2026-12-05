@@ -3,6 +3,7 @@ import { z } from "zod";
 import { aiProvider } from "@/lib/ai";
 import { estimateCostUsd } from "@/lib/ai/pricing";
 import { EFFORT_LEVELS, type ChatTurn, type Effort } from "@/lib/ai/provider";
+import { PLATFORM_NOTE } from "@/lib/ai/platform-note";
 import { es } from "@/lib/i18n/es";
 import { missingLegalAcceptances } from "@/modules/legal/queries";
 import { formatDate } from "@/modules/cases/format";
@@ -22,6 +23,8 @@ const HISTORY_STEP = 10;
 const HISTORY_FETCH = 200;
 const HISTORY_TOKEN_BUDGET = 60_000;
 const RATE_LIMIT_PER_MINUTE = 8;
+/** Cada cuánto se mira si el usuario ha pedido detener la respuesta. */
+const STOP_POLL_MS = 1500;
 
 const bodySchema = z.object({
   conversationId: z.string().uuid(),
@@ -51,13 +54,11 @@ function stableWindow<T extends { content: string }>(all: T[]): T[] {
   if (all.length > HISTORY_MAX) {
     start = Math.ceil((all.length - HISTORY_MAX) / HISTORY_STEP) * HISTORY_STEP;
   }
-  const approxTokens = (from: number) =>
-    all.slice(from).reduce((n, m) => n + Math.ceil(m.content.length / 3.5), 0);
+  const approxTokens = (from: number) => all.slice(from).reduce((n, m) => n + Math.ceil(m.content.length / 3.5), 0);
   while (start < all.length - 2 && approxTokens(start) > HISTORY_TOKEN_BUDGET) start += HISTORY_STEP;
   return all.slice(Math.min(start, Math.max(0, all.length - 2)));
 }
 
-/** Une mensajes consecutivos del mismo rol y garantiza que empieza por el usuario. */
 /**
  * Esfuerzo de razonamiento por versión del asistente (config.effort). Por defecto "medium":
  * con "high" (el valor de la API) las respuestas largas tardan minutos y pueden superar el
@@ -68,6 +69,7 @@ function effortFrom(config: unknown): Effort {
   return EFFORT_LEVELS.includes(value as Effort) ? (value as Effort) : "medium";
 }
 
+/** Une mensajes consecutivos del mismo rol y garantiza que empieza por el usuario. */
 function normalizeTurns(turns: ChatTurn[]): ChatTurn[] {
   const out: ChatTurn[] = [];
   for (const t of turns) {
@@ -215,6 +217,18 @@ export async function POST(request: NextRequest) {
   // Id de la respuesta conocido de antemano: el cliente lo necesita para valorarla.
   const assistantMessageId = crypto.randomUUID();
 
+  // Detener: el usuario deja una marca en generation_stops (puede llegar a otra instancia).
+  const stopController = new AbortController();
+  const stopPoll = setInterval(async () => {
+    const { data } = await admin
+      .from("generation_stops")
+      .select("message_id")
+      .eq("message_id", assistantMessageId)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (data) stopController.abort();
+  }, STOP_POLL_MS);
+
   const work = (async () => {
     try {
       const result = await aiProvider.streamChat(
@@ -222,19 +236,21 @@ export async function POST(request: NextRequest) {
           model: version.model,
           maxTokens: version.max_tokens,
           effort: effortFrom(version.config),
-          system: [{ text: systemPrompt }, { text: caseContext, cache: true }],
+          signal: stopController.signal,
+          system: [{ text: `${systemPrompt}\n\n${PLATFORM_NOTE}` }, { text: caseContext, cache: true }],
           messages: withHistoryCache(normalizeTurns([...history, { role: "user", content: message }])),
         },
         send,
       );
 
+      const stopped = result.stopReason === "stopped";
       if (result.text.trim()) {
         const { error } = await admin.from("messages").insert({
           id: assistantMessageId,
           conversation_id: conversation.id,
           user_id: userId,
           role: "assistant",
-          content: result.text,
+          content: stopped ? `${result.text.trimEnd()}\n\n*${es.chat.stopped}*` : result.text,
           assistant_version_id: version.id,
         });
         if (error) console.error("chat insert assistant message", error.code);
@@ -260,6 +276,8 @@ export async function POST(request: NextRequest) {
       console.error("chat ai error", name, status ?? "");
       send(STREAM_ERROR_MARKER);
     } finally {
+      clearInterval(stopPoll);
+      await admin.from("generation_stops").delete().eq("message_id", assistantMessageId);
       writer.close().catch(() => {});
     }
   })();

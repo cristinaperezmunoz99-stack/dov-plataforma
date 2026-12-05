@@ -17,7 +17,7 @@ export async function listActiveAssistants() {
   const supabase = await createClient();
   let query = supabase
     .from("assistants")
-    .select("id, slug, name, description, save_targets, audience")
+    .select("id, slug, name, tagline, description, usage_tips, starters, save_targets, audience")
     .eq("active", true);
   if (!isTesterEmail(user.email)) query = query.eq("audience", "all");
   const { data, error } = await query.order("sort_order");

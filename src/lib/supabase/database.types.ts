@@ -60,6 +60,7 @@ export type Database = {
         Row: {
           active: boolean
           audience: string
+          tagline: string
           created_at: string
           description: string
           id: string
@@ -73,6 +74,7 @@ export type Database = {
         Insert: {
           active?: boolean
           audience?: string
+          tagline?: string
           created_at?: string
           description?: string
           id?: string
@@ -86,6 +88,7 @@ export type Database = {
         Update: {
           active?: boolean
           audience?: string
+          tagline?: string
           created_at?: string
           description?: string
           id?: string
@@ -403,6 +406,24 @@ export type Database = {
           created_at?: string
           id?: string
           role?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      generation_stops: {
+        Row: {
+          created_at: string
+          message_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          message_id: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          message_id?: string
           user_id?: string
         }
         Relationships: []

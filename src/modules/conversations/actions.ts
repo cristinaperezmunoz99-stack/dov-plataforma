@@ -32,7 +32,7 @@ export async function startConversation(caseId: string, assistantId: string) {
     console.error("startConversation", error?.code);
     redirect(`/casos/${caseId}/asistentes`);
   }
-  revalidatePath(`/casos/${caseId}/conversaciones`);
+  revalidatePath(`/casos/${caseId}/asistentes`);
   redirect(`/casos/${caseId}/conversaciones/${data.id}`);
 }
 
@@ -46,6 +46,6 @@ export async function deleteConversation(caseId: string, conversationId: string)
     .eq("id", conversationId)
     .eq("case_id", caseId);
   if (error) console.error("deleteConversation", error.code);
-  revalidatePath(`/casos/${caseId}/conversaciones`);
-  redirect(`/casos/${caseId}/conversaciones`);
+  revalidatePath(`/casos/${caseId}/asistentes`);
+  redirect(`/casos/${caseId}/asistentes`);
 }

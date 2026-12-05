@@ -40,6 +40,9 @@ export function Chat({
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
+  const [stopping, setStopping] = useState(false);
+  const liveIdRef = useRef<string | null>(null);
+  const stopRequestedRef = useRef(false);
   const [error, setError] = useState<{ text: string; tone: "danger" | "warning" } | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -52,6 +55,8 @@ export function Chat({
     if (!text || pending) return;
     setError(null);
     setPending(true);
+    stopRequestedRef.current = false;
+    liveIdRef.current = null;
 
     const userMsg: Message = { id: `u-${Date.now()}`, role: "user", content: text };
     const replyId = `a-${Date.now()}`;
@@ -86,6 +91,7 @@ export function Chat({
       const realId = res.headers.get("X-Message-Id");
       if (realId) {
         liveId = realId;
+        liveIdRef.current = realId;
         setMessages((prev) => prev.map((m) => (m.id === replyId ? { ...m, id: realId } : m)));
       }
 
@@ -100,7 +106,16 @@ export function Chat({
         setMessages((prev) => prev.map((m) => (m.id === liveId ? { ...m, content: visible } : m)));
       }
 
-      if (full.includes(STREAM_ERROR_MARKER)) {
+      if (stopRequestedRef.current) {
+        // El servidor guarda lo escrito con la misma nota al final.
+        const visible = full.replace(STREAM_ERROR_MARKER, "").trimEnd();
+        setMessages((prev) =>
+          visible
+            ? prev.map((m) => (m.id === liveId ? { ...m, content: `${visible}\n\n*${c.stopped}*` } : m))
+            : prev.filter((m) => m.id !== liveId),
+        );
+        if (!visible) setError({ text: c.stopped, tone: "warning" });
+      } else if (full.includes(STREAM_ERROR_MARKER)) {
         const visible = full.replace(STREAM_ERROR_MARKER, "").trim();
         if (!visible) setMessages((prev) => prev.filter((m) => m.id !== liveId));
         setError({ text: visible ? c.errors.interrupted : c.errors.generic, tone: "danger" });
@@ -109,6 +124,24 @@ export function Chat({
       setError({ text: c.errors.interrupted, tone: "danger" });
     } finally {
       setPending(false);
+      setStopping(false);
+      liveIdRef.current = null;
+    }
+  }
+
+  async function stop() {
+    const id = liveIdRef.current;
+    if (!id || stopping) return;
+    setStopping(true);
+    stopRequestedRef.current = true;
+    const res = await fetch("/api/chat/stop", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messageId: id }),
+    }).catch(() => null);
+    if (!res?.ok) {
+      stopRequestedRef.current = false;
+      setStopping(false);
     }
   }
 
@@ -160,11 +193,13 @@ export function Chat({
                     : "w-full min-w-0 max-w-3xl rounded-lg rounded-tl-sm border border-border bg-surface px-6 py-5 text-ink"
                 }
               >
-                <p className={`mb-2 eyebrow ${m.role === "user" ? "text-primary-hover" : "text-primary"}`}>{m.role === "user" ? c.you : assistantName}</p>
+                <p className={`mb-2 eyebrow ${m.role === "user" ? "text-primary-hover" : "text-primary"}`}>
+                  {m.role === "user" ? c.you : assistantName}
+                </p>
                 {m.role === "assistant" ? (
                   m.content ? (
                     <>
-                      <Markdown>{m.content}</Markdown>
+                      <Markdown live={pending && m.id === messages[messages.length - 1]?.id}>{m.content}</Markdown>
                       {!(pending && m.id === messages[messages.length - 1]?.id) ? (
                         <>
                           <SaveActions
@@ -224,9 +259,15 @@ export function Chat({
           />
           <div className="flex items-center justify-between gap-4">
             <p className="text-caption text-ink-muted">{c.disclaimer}</p>
-            <Button type="submit" disabled={pending || !input.trim()}>
-              {pending ? c.sending : c.send}
-            </Button>
+            {pending ? (
+              <Button type="button" variant="secondary" onClick={() => void stop()} disabled={stopping}>
+                {stopping ? c.stopping : c.stop}
+              </Button>
+            ) : (
+              <Button type="submit" disabled={!input.trim()}>
+                {c.send}
+              </Button>
+            )}
           </div>
         </form>
       )}

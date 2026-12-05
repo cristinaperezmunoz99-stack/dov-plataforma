@@ -13,14 +13,17 @@ export function CaseTabs({ caseId }: { caseId: string }) {
     { label: t.summary, href: base, enabled: true },
     { label: t.memory, href: `${base}/memoria`, enabled: true },
     { label: t.resources, href: `${base}/recursos`, enabled: true },
-    { label: t.conversations, href: `${base}/conversaciones`, enabled: true },
-    { label: t.assistants, href: `${base}/asistentes`, enabled: true },
+    // Las conversaciones viven dentro de Asistentes (cada una bajo su asistente).
+    { label: t.assistants, href: `${base}/asistentes`, enabled: true, also: `${base}/conversaciones` },
   ];
 
   return (
     <nav aria-label="Secciones del caso" className="flex gap-1 overflow-x-auto border-b border-border print:hidden">
       {tabs.map((tab) => {
-        const active = tab.href === base ? pathname === base : pathname.startsWith(tab.href);
+        const active =
+          tab.href === base
+            ? pathname === base
+            : pathname.startsWith(tab.href) || ("also" in tab && !!tab.also && pathname.startsWith(tab.also));
         if (!tab.enabled) {
           return (
             <span
