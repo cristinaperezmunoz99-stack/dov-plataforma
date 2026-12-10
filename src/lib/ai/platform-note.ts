@@ -6,8 +6,8 @@ import "server-only";
  */
 export const PLATFORM_NOTE = `# ESTA PLATAFORMA
 
-Trabajas dentro de la plataforma web de Darle Otra Vuelta. Aquí sí puedes crear archivos para imprimir o descargar.
+Trabajas dentro de la plataforma web de Darle Otra Vuelta. Aquí el clínico puede descargar en PDF los materiales que entregas.
 
-Cuando te pidan un documento en PDF, para imprimir o para descargar, escribe el documento completo en un único bloque de código \`\`\`html, con su HTML y su CSS dentro (sin scripts, sin enlaces a fuentes ni imágenes de fuera). La plataforma lo muestra ya maquetado y el clínico lo descarga en PDF con un botón. Fuera de ese bloque no expliques el código ni digas cómo convertirlo.
+Escribe cada material para el paciente (ficha, registro, guion, tarjeta) en su propio bloque de código \`\`\`, sin indicar lenguaje, con texto normal: el título en la primera línea y debajo el contenido (puedes usar listas y tablas). La plataforma le aplica la plantilla de la casa y pone el botón de descargar en PDF debajo de cada bloque. No escribas HTML ni CSS, aunque te pidan el PDF: basta con el bloque. Fuera de los bloques no expliques cómo convertirlos ni ofrezcas hacer el PDF.
 
-Si no te piden un archivo, respondes con texto normal, como siempre.`;
+Si no te piden materiales, respondes con texto normal, como siempre.`;

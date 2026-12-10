@@ -384,6 +384,7 @@ export const es = {
       download: "Descargar PDF",
       hint: "Se abre la ventana de impresión: elige «Guardar como PDF».",
       blocked: "Tu navegador no ha permitido abrir la impresión. Prueba desde un ordenador.",
+      footer: "Darle Otra Vuelta",
     },
     errors: {
       generic: "No se ha podido obtener respuesta. Inténtalo de nuevo.",

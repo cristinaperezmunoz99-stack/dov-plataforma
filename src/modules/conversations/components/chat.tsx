@@ -199,7 +199,7 @@ export function Chat({
                 {m.role === "assistant" ? (
                   m.content ? (
                     <>
-                      <Markdown live={pending && m.id === messages[messages.length - 1]?.id}>{m.content}</Markdown>
+                      <Markdown sheets live={pending && m.id === messages[messages.length - 1]?.id}>{m.content}</Markdown>
                       {!(pending && m.id === messages[messages.length - 1]?.id) ? (
                         <>
                           <SaveActions

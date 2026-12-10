@@ -2,6 +2,7 @@ import { isValidElement, type ReactElement, type ReactNode } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { PrintableSheet, isPrintableHtml } from "./printable-sheet";
+import { ResourceSheet, isPrintableResource } from "./resource-sheet";
 
 /**
  * Renderiza el markdown de las respuestas de los asistentes.
@@ -16,7 +17,7 @@ function codeOf(children: ReactNode): { language?: string; text: string } | null
   return { language, text };
 }
 
-function buildComponents(live: boolean): Components {
+function buildComponents(live: boolean, sheets: boolean): Components {
   return {
     h1: ({ children }) => <h3 className="mt-4 text-heading text-ink first:mt-0">{children}</h3>,
     h2: ({ children }) => <h3 className="mt-4 text-heading text-ink first:mt-0">{children}</h3>,
@@ -49,11 +50,20 @@ function buildComponents(live: boolean): Components {
       if (code && isPrintableHtml(code.language, code.text)) {
         return <PrintableSheet html={code.text} live={live} />;
       }
-      return (
+      const block = (
         <pre className="mt-3 rounded-md border border-border bg-surface-sunken px-4 py-3 font-sans text-body-sm whitespace-pre-wrap wrap-break-word [&_code]:bg-transparent [&_code]:p-0">
           {children}
         </pre>
       );
+      // Recursos de El Taller en texto: la plataforma les pone la plantilla y los descarga en PDF.
+      if (sheets && code && isPrintableResource(code.language, code.text)) {
+        return (
+          <ResourceSheet text={code.text} live={live}>
+            {block}
+          </ResourceSheet>
+        );
+      }
+      return block;
     },
     code: ({ children }) => (
       <code className="rounded-sm bg-surface-sunken px-1 text-body-sm wrap-break-word">{children}</code>
@@ -61,14 +71,33 @@ function buildComponents(live: boolean): Components {
   };
 }
 
-const staticComponents = buildComponents(false);
-const liveComponents = buildComponents(true);
+const components = {
+  static: buildComponents(false, false),
+  live: buildComponents(true, false),
+  staticSheets: buildComponents(false, true),
+  liveSheets: buildComponents(true, true),
+};
 
-/** `live`: la respuesta aún se está escribiendo (las fichas esperan a estar completas). */
-export function Markdown({ children, live = false }: { children: string; live?: boolean }) {
+/**
+ * `live`: la respuesta aún se está escribiendo (las fichas esperan a estar completas).
+ * `sheets`: los bloques de texto que son recursos llevan el botón de descargar en PDF.
+ */
+export function Markdown({
+  children,
+  live = false,
+  sheets = false,
+}: {
+  children: string;
+  live?: boolean;
+  sheets?: boolean;
+}) {
   return (
     <div className="min-w-0 text-body text-ink wrap-break-word">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml components={live ? liveComponents : staticComponents}>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        skipHtml
+        components={components[`${live ? "live" : "static"}${sheets ? "Sheets" : ""}`]}
+      >
         {children}
       </ReactMarkdown>
     </div>

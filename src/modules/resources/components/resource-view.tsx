@@ -95,7 +95,7 @@ export function ResourceView({
         <h2 className="font-serif text-title text-ink">{v.title}</h2>
         <p className="mt-1 text-caption text-ink-muted print:hidden">{createdLabel}</p>
         <div className="mt-6">
-          <Markdown>{v.content}</Markdown>
+          <Markdown sheets>{v.content}</Markdown>
         </div>
       </article>
     </div>
