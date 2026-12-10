@@ -142,9 +142,11 @@ export async function POST(request: NextRequest) {
   }
   if (!assistant?.active) return fail(409, t.unavailable);
   if (assistant.audience !== "all") {
-    // Asistente en prueba: solo cuentas de administración.
+    // Asistente en prueba: administración, TESTER_EMAILS o invitación con acceso a los asistentes en prueba.
     const { data: profile } = await supabase.from("profiles").select("email").eq("id", userId).maybeSingle();
-    if (!profile || !canUseAssistant(assistant.audience, profile.email)) return fail(409, t.unavailable);
+    if (!profile || !(await canUseAssistant(assistant.audience, profile.email, supabase))) {
+      return fail(409, t.unavailable);
+    }
   }
 
   const { data: version, error: versionError } = await admin

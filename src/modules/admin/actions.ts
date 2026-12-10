@@ -18,16 +18,21 @@ const schema = z.object({
   note: z.string().trim().max(200).optional(),
   maxUses: z.coerce.number().int().min(1).max(1000),
   trialDays: z.coerce.number().int().min(1).max(90),
+  previewAccess: z.boolean(),
 });
 
 export type CreateInvitationState = { error?: string; code?: string };
 
-export async function createInvitation(_prev: CreateInvitationState, formData: FormData): Promise<CreateInvitationState> {
+export async function createInvitation(
+  _prev: CreateInvitationState,
+  formData: FormData,
+): Promise<CreateInvitationState> {
   await requireAdmin();
   const parsed = schema.safeParse({
     note: formData.get("note") || undefined,
     maxUses: formData.get("maxUses"),
     trialDays: formData.get("trialDays"),
+    previewAccess: formData.get("previewAccess") === "on",
   });
   if (!parsed.success) return { error: es.admin.invalid };
 
@@ -39,6 +44,7 @@ export async function createInvitation(_prev: CreateInvitationState, formData: F
       note: parsed.data.note ?? null,
       max_uses: parsed.data.maxUses,
       trial_days: parsed.data.trialDays,
+      preview_access: parsed.data.previewAccess,
     });
     if (!error) {
       revalidatePath("/admin");
@@ -50,4 +56,22 @@ export async function createInvitation(_prev: CreateInvitationState, formData: F
     }
   }
   return { error: es.common.genericError };
+}
+
+const audienceSchema = z.object({ assistantId: z.string().uuid(), audience: z.enum(["all", "admins"]) });
+
+/** Publica un asistente para todos o lo devuelve a prueba. Solo cambia la columna audience. */
+export async function setAssistantAudience(formData: FormData) {
+  await requireAdmin();
+  const parsed = audienceSchema.safeParse({
+    assistantId: formData.get("assistantId"),
+    audience: formData.get("audience"),
+  });
+  if (!parsed.success) return;
+  const { error } = await createAdminClient()
+    .from("assistants")
+    .update({ audience: parsed.data.audience })
+    .eq("id", parsed.data.assistantId);
+  if (error) console.error("set assistant audience", error.code);
+  revalidatePath("/admin");
 }

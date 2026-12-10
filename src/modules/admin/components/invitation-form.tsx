@@ -41,6 +41,13 @@ export function InvitationForm({ origin }: { origin: string }) {
         <Field label={t.maxUses} name="maxUses" type="number" min={1} max={1000} defaultValue={1} required />
         <Field label={t.trialDays} name="trialDays" type="number" min={1} max={90} defaultValue={7} required />
       </div>
+      <label className="flex items-start gap-3 text-body-sm text-ink">
+        <input type="checkbox" name="previewAccess" className="mt-1 size-4 accent-primary" />
+        <span>
+          <span className="font-semibold">{t.previewAccess}</span>
+          <span className="block text-ink-muted">{t.previewAccessHint}</span>
+        </span>
+      </label>
       <div>
         <Button type="submit" variant="dark" disabled={pending}>
           {pending ? t.creating : t.create}

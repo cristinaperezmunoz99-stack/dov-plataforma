@@ -295,6 +295,7 @@ export type Database = {
           id: string
           max_uses: number
           note: string | null
+          preview_access: boolean
           trial_days: number
           uses: number
         }
@@ -305,6 +306,7 @@ export type Database = {
           id?: string
           max_uses?: number
           note?: string | null
+          preview_access?: boolean
           trial_days?: number
           uses?: number
         }
@@ -315,6 +317,7 @@ export type Database = {
           id?: string
           max_uses?: number
           note?: string | null
+          preview_access?: boolean
           trial_days?: number
           uses?: number
         }
@@ -645,6 +648,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      has_preview_access: {
+        Args: never
+        Returns: boolean
+      }
       invitation_available: {
         Args: { p_code: string }
         Returns: boolean

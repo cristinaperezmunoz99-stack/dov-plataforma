@@ -20,7 +20,7 @@ export async function startConversation(caseId: string, assistantId: string) {
     .select("active, audience")
     .eq("id", assistantId)
     .maybeSingle();
-  if (!assistant?.active || !canUseAssistant(assistant.audience, user.email)) {
+  if (!assistant?.active || !(await canUseAssistant(assistant.audience, user.email, supabase))) {
     redirect(`/casos/${caseId}/asistentes`);
   }
   const { data, error } = await supabase
@@ -40,11 +40,7 @@ export async function deleteConversation(caseId: string, conversationId: string)
   await requireUser();
   if (!uuid.safeParse(caseId).success || !uuid.safeParse(conversationId).success) return;
   const supabase = await createClient();
-  const { error } = await supabase
-    .from("conversations")
-    .delete()
-    .eq("id", conversationId)
-    .eq("case_id", caseId);
+  const { error } = await supabase.from("conversations").delete().eq("id", conversationId).eq("case_id", caseId);
   if (error) console.error("deleteConversation", error.code);
   revalidatePath(`/casos/${caseId}/asistentes`);
   redirect(`/casos/${caseId}/asistentes`);

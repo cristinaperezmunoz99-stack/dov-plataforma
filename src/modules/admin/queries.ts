@@ -6,10 +6,21 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export async function listInvitations() {
   const { data, error } = await createAdminClient()
     .from("invitations")
-    .select("id, code, note, max_uses, uses, trial_days, created_at")
+    .select("id, code, note, max_uses, uses, trial_days, preview_access, created_at")
     .order("created_at", { ascending: false })
     .limit(200);
   if (error) console.error("admin invitations", error.code);
+  return data ?? [];
+}
+
+/** Asistentes activos con su visibilidad, para publicarlos o devolverlos a prueba. */
+export async function listAssistantsForAdmin() {
+  const { data, error } = await createAdminClient()
+    .from("assistants")
+    .select("id, name, audience")
+    .eq("active", true)
+    .order("sort_order");
+  if (error) console.error("admin assistants", error.code);
   return data ?? [];
 }
 
@@ -30,9 +41,16 @@ export async function listFeedback(limit = 100) {
     .order("created_at", { ascending: false })
     .limit(limit);
   if (error) console.error("admin feedback", error.code);
-  if (!rows?.length) return { items: [] as FeedbackItem[], byAssistant: [] as { assistant: string; up: number; down: number }[] };
+  if (!rows?.length)
+    return { items: [] as FeedbackItem[], byAssistant: [] as { assistant: string; up: number; down: number }[] };
 
-  const { data: msgs } = await admin.from("messages").select("id, conversation_id").in("id", rows.map((r) => r.message_id));
+  const { data: msgs } = await admin
+    .from("messages")
+    .select("id, conversation_id")
+    .in(
+      "id",
+      rows.map((r) => r.message_id),
+    );
   const convIds = [...new Set((msgs ?? []).map((m) => m.conversation_id))];
   const { data: convs } = convIds.length
     ? await admin.from("conversations").select("id, assistant_id").in("id", convIds)
