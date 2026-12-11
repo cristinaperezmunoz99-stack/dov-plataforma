@@ -144,11 +144,16 @@ const GENERIC: Emblem = {
   ),
 };
 
-export function AssistantEmblem({ slug }: { slug: string }) {
+/** `card`: cabecera de la tarjeta del asistente. `chip`: miniatura cuadrada (pantalla de acceso). */
+export function AssistantEmblem({ slug, size = "card" }: { slug: string; size?: "card" | "chip" }) {
   const emblem = EMBLEMS[slug] ?? GENERIC;
+  const chip = size === "chip";
   return (
-    <div className={`flex h-36 items-center justify-center rounded-t-lg ${emblem.panel}`} aria-hidden="true">
-      <svg viewBox="0 0 120 120" className="h-28 w-28">
+    <div
+      className={`flex items-center justify-center ${emblem.panel} ${chip ? "size-14 shrink-0 rounded-md" : "h-36 rounded-t-lg"}`}
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 120 120" className={chip ? "size-12" : "h-28 w-28"}>
         {emblem.art}
       </svg>
     </div>

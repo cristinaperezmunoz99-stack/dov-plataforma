@@ -154,3 +154,63 @@ body {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+
+/* ---------- Pantalla de acceso: entrada, ejemplo en directo, cinta de asistentes ---------- */
+@keyframes auth-enter {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.auth-enter { animation: auth-enter 700ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* El símbolo de los óvalos gira despacio detrás del formulario: "darle otra vuelta". */
+@keyframes auth-orbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.auth-orbit { animation: auth-orbit 90s linear infinite; transform-origin: 45% 55%; }
+
+@keyframes demo-live {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.demo-live { animation: demo-live 1.6s ease-in-out infinite; }
+
+@keyframes demo-dot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+  30% { transform: translateY(-3px); opacity: 1; }
+}
+.demo-dot { animation: demo-dot 900ms ease-in-out infinite; }
+
+/* Guion de 18 s: mensaje, escribiendo, formulación, guardado, escribiendo, ficha, PDF. Todo se va al final. */
+.demo-step { animation-duration: 18s; animation-iteration-count: infinite; animation-fill-mode: both; }
+@keyframes demo-s1 { 0%, 3% { opacity: 0; transform: translateY(8px); } 6%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
+@keyframes demo-t1 { 0%, 9% { opacity: 0; } 11%, 21% { opacity: 1; } 23%, 100% { opacity: 0; } }
+@keyframes demo-s2 { 0%, 22% { opacity: 0; transform: translateY(8px); } 25%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
+@keyframes demo-s3 { 0%, 36% { opacity: 0; transform: scale(0.9); } 39%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
+@keyframes demo-t2 { 0%, 44% { opacity: 0; } 46%, 55% { opacity: 1; } 57%, 100% { opacity: 0; } }
+@keyframes demo-s4 { 0%, 56% { opacity: 0; transform: translateY(8px); } 59%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
+@keyframes demo-s5 { 0%, 66% { opacity: 0; transform: scale(0.85); } 69% { opacity: 1; transform: scale(1.08); } 72%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
+.demo-s1 { animation-name: demo-s1; }
+.demo-t1 { animation-name: demo-t1; }
+.demo-s2 { animation-name: demo-s2; }
+.demo-s3 { animation-name: demo-s3; }
+.demo-t2 { animation-name: demo-t2; }
+.demo-s4 { animation-name: demo-s4; }
+.demo-s5 { animation-name: demo-s5; }
+
+@keyframes auth-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(calc(-50% - 0.375rem)); }
+}
+.auth-marquee { mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.auth-marquee-track { animation: auth-marquee 40s linear infinite; }
+.auth-marquee:hover .auth-marquee-track { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-enter, .auth-orbit, .demo-live, .demo-dot, .auth-marquee-track { animation: none; }
+  .demo-step { animation: none; opacity: 1; transform: none; }
+  .demo-t1, .demo-t2 { display: none; }
+  .auth-marquee { mask-image: none; }
+  .auth-marquee-track { flex-wrap: wrap; width: auto; }
+  .auth-marquee-track > [aria-hidden="true"] { display: none; }
+}
