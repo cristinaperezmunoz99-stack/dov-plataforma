@@ -422,7 +422,12 @@ export const es = {
       download: "Descargar PDF",
       hint: "Se abre la ventana de impresión: elige «Guardar como PDF».",
       blocked: "Tu navegador no ha permitido abrir la impresión. Prueba desde un ordenador.",
-      footer: "Darle Otra Vuelta",
+      footer: "darleotravuelta.com",
+      brand: "Darle Otra Vuelta",
+      tag: "Ficha de trabajo",
+      signName: "Nombre",
+      signDate: "Fecha",
+      asText: "Ver como texto",
     },
     errors: {
       generic: "No se ha podido obtener respuesta. Inténtalo de nuevo.",
@@ -432,7 +437,10 @@ export const es = {
       unauthorized: "Tu sesión ha caducado. Vuelve a iniciar sesión.",
       notFound: "Esta conversación no existe o no tienes acceso a ella.",
       interrupted: "La respuesta se ha interrumpido. Inténtalo de nuevo.",
+      cutEmpty:
+        "El asistente se ha quedado sin espacio antes de empezar a escribir. Pídele menos cosas a la vez, por ejemplo una fase o un material cada vez.",
     },
+    cutNote: "Respuesta cortada por longitud. Escribe «continúa» para que siga.",
   },
 } as const;
 

@@ -5,7 +5,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Markdown } from "@/components/ui/markdown";
 import { es } from "@/lib/i18n/es";
-import { STREAM_ERROR_MARKER } from "../stream";
+import { STREAM_CUT_MARKER, STREAM_ERROR_MARKER } from "../stream";
 import type { SaveTarget } from "@/modules/clinical-work/targets";
 import { SaveActions } from "./save-actions";
 import { FeedbackButtons, type FeedbackValue } from "@/modules/feedback/components/feedback-buttons";
@@ -102,7 +102,7 @@ export function Chat({
         const { done, value } = await reader.read();
         if (done) break;
         full += decoder.decode(value, { stream: true });
-        const visible = full.replace(STREAM_ERROR_MARKER, "");
+        const visible = full.replace(STREAM_ERROR_MARKER, "").replace(STREAM_CUT_MARKER, "");
         setMessages((prev) => prev.map((m) => (m.id === liveId ? { ...m, content: visible } : m)));
       }
 
@@ -115,10 +115,23 @@ export function Chat({
             : prev.filter((m) => m.id !== liveId),
         );
         if (!visible) setError({ text: c.stopped, tone: "warning" });
+      } else if (full.includes(STREAM_CUT_MARKER)) {
+        // El servidor guarda lo escrito con la misma nota al final.
+        const visible = full.replace(STREAM_CUT_MARKER, "").trimEnd();
+        setMessages((prev) =>
+          visible
+            ? prev.map((m) => (m.id === liveId ? { ...m, content: `${visible}\n\n*${c.cutNote}*` } : m))
+            : prev.filter((m) => m.id !== liveId),
+        );
+        if (!visible) setError({ text: c.errors.cutEmpty, tone: "warning" });
       } else if (full.includes(STREAM_ERROR_MARKER)) {
         const visible = full.replace(STREAM_ERROR_MARKER, "").trim();
         if (!visible) setMessages((prev) => prev.filter((m) => m.id !== liveId));
         setError({ text: visible ? c.errors.interrupted : c.errors.generic, tone: "danger" });
+      } else if (!full.trim()) {
+        // Sin texto y sin error: no se guardó nada; no dejar una burbuja vacía.
+        setMessages((prev) => prev.filter((m) => m.id !== liveId));
+        setError({ text: c.errors.generic, tone: "danger" });
       }
     } catch {
       setError({ text: c.errors.interrupted, tone: "danger" });
@@ -199,7 +212,9 @@ export function Chat({
                 {m.role === "assistant" ? (
                   m.content ? (
                     <>
-                      <Markdown sheets live={pending && m.id === messages[messages.length - 1]?.id}>{m.content}</Markdown>
+                      <Markdown sheets live={pending && m.id === messages[messages.length - 1]?.id}>
+                        {m.content}
+                      </Markdown>
                       {!(pending && m.id === messages[messages.length - 1]?.id) ? (
                         <>
                           <SaveActions

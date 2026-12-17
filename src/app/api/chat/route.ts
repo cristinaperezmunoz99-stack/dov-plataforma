@@ -13,7 +13,7 @@ import { privacyBlockMessage } from "@/lib/privacy/pii-check";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { buildCaseContext } from "@/modules/conversations/context";
-import { STREAM_ERROR_MARKER } from "@/modules/conversations/stream";
+import { STREAM_CUT_MARKER, STREAM_ERROR_MARKER } from "@/modules/conversations/stream";
 
 // Respuestas largas (formulaciones completas) pueden tardar más de un minuto.
 export const maxDuration = 300;
@@ -246,13 +246,17 @@ export async function POST(request: NextRequest) {
       );
 
       const stopped = result.stopReason === "stopped";
+      // Límite de longitud: lo escrito se guarda con una nota; si no llegó a escribir nada, se avisa.
+      const cut = result.stopReason === "max_tokens";
+      if (cut) console.error("chat max_tokens", assistant.id, result.text.trim() ? "partial" : "empty");
+      const note = stopped ? es.chat.stopped : cut ? es.chat.cutNote : null;
       if (result.text.trim()) {
         const { error } = await admin.from("messages").insert({
           id: assistantMessageId,
           conversation_id: conversation.id,
           user_id: userId,
           role: "assistant",
-          content: stopped ? `${result.text.trimEnd()}\n\n*${es.chat.stopped}*` : result.text,
+          content: note ? `${result.text.trimEnd()}\n\n*${note}*` : result.text,
           assistant_version_id: version.id,
         });
         if (error) console.error("chat insert assistant message", error.code);
@@ -272,6 +276,7 @@ export async function POST(request: NextRequest) {
         estimated_cost_usd: estimateCostUsd(version.model, result.usage),
       });
       if (usageError) console.error("chat insert usage", usageError.code);
+      if (cut) send(STREAM_CUT_MARKER);
     } catch (error) {
       const name = error instanceof Error ? error.name : "unknown";
       const status = (error as { status?: number })?.status;
