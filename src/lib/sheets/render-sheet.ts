@@ -36,7 +36,7 @@ function inline(raw: string) {
   s = s.replace(/\[x\]/gi, '<span class="box on" aria-hidden="true"></span>');
   s = s.replace(
     /_{3,}/g,
-    (m) => `<span class="blank" style="min-width:${Math.min(Math.max(m.length * 3, 30), 150)}mm"></span>`,
+    (m) => `<span class="blank" style="width:${Math.min(Math.max(m.length * 3, 30), 150)}mm"></span>`,
   );
   s = s.replace(/\[([^\]]{2,40})\]/g, '<span class="fill">$1</span>');
   s = s.replace(/\((\d{1,2})\)/g, '<span class="circled">$1</span>');
@@ -145,8 +145,7 @@ function parse(lines: string[]): Block[] {
         if (/^["«“]/.test(s) || /^(\.\.\.|…)$/.test(s)) {
           script.push(s);
           i++;
-        }
-        else if (!s && /^["«“]|^(\.\.\.|…)$/.test((lines[i + 1] ?? "").trim())) i++;
+        } else if (!s && /^["«“]|^(\.\.\.|…)$/.test((lines[i + 1] ?? "").trim())) i++;
         else break;
       }
       blocks.push({ kind: "script", lines: script });
@@ -196,63 +195,160 @@ function parse(lines: string[]): Block[] {
   return blocks;
 }
 
-function renderBlocks(blocks: Block[]) {
-  return blocks
-    .map((b) => {
-      switch (b.kind) {
-        case "purpose":
-          return `<aside class="purpose"><span class="purpose-label">Para qué sirve</span><p>${inline(b.text)}</p></aside>`;
-        case "meta":
-          return `<ul class="meta">${b.items
-            .map((m) => {
-              const [label, ...rest] = m.split(":");
-              return `<li><b>${inline(label)}</b>${inline(rest.join(":").trim())}</li>`;
-            })
-            .join("")}</ul>`;
-        case "heading":
-          return `<h2>${inline(b.text)}</h2>`;
-        case "rule":
-          return `<hr />`;
-        case "table":
-          return renderTable(b.lines);
-        case "script":
-          return `<div class="script">${b.lines
-            .map((l) =>
-              /^(\.\.\.|…)$/.test(l)
-                ? '<p class="pause"><span>pausa</span></p>'
-                : `<p class="say">${inline(l.replace(/^["«“]|["»”]$/g, ""))}</p>`,
-            )
-            .join("")}</div>`;
-        case "ol":
-          return `<ol class="steps">${b.items
-            .map(
-              (it, n) =>
-                `<li><span class="num">${n + 1}</span><div><p class="lead">${inline(it.lead)}</p>${it.extra
-                  .map((e) => `<p>${inline(e)}</p>`)
-                  .join("")}</div></li>`,
-            )
-            .join("")}</ol>`;
-        case "abc":
-          return `<ol class="options">${b.items
-            .map(
-              (it, n) => `<li><span class="letter">${String.fromCharCode(65 + n)}</span><p>${inline(it.lead)}</p></li>`,
-            )
-            .join("")}</ol>`;
-        case "ul":
-          return `<ul class="bullets">${b.items.map((it) => `<li>${inline(it.lead)}</li>`).join("")}</ul>`;
-        case "p": {
-          const note = /^(escala|nota|fuente|adaptado)/i.test(b.lines[0] ?? "");
-          return `<p${note ? ' class="note"' : ""}>${b.lines.map(inline).join("<br />")}</p>`;
-        }
-      }
-    })
-    .join("\n");
+const ICONS: Record<string, string> = {
+  list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/>',
+  chat: '<path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+  check: '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/>',
+  cross: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>',
+  bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+  pencil: '<path d="m4 20 4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10z"/><path d="m14 7 3 3"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3"/>',
+  table: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M9.5 9.5v10"/>',
+  spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/>',
+  note: '<path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M9 11h6M9 14.5h6M9 18h3.5"/>',
+};
+
+export function icon(name: string) {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] ?? ICONS.spark}</svg>`;
 }
 
-export function renderSheet(text: string): Sheet {
+/** Icono y tono del apartado según su título. */
+function sectionKind(title: string): { icon: string; tone: "neutral" | "yes" | "no" } {
+  const t = title.toLowerCase();
+  if (/dejo de|no hago|no hacer|evit|qué no/.test(t)) return { icon: "cross", tone: "no" };
+  if (/qué sí|sí puedo|sí hago|cosas que hago|qué hago/.test(t)) return { icon: "check", tone: "yes" };
+  if (/cómo se usa|cómo usar|pasos|instruccion|cómo hacer/.test(t)) return { icon: "list", tone: "neutral" };
+  if (/frase|decir|guion|respuesta|diálogo/.test(t)) return { icon: "chat", tone: "neutral" };
+  if (/ejemplo/.test(t)) return { icon: "bulb", tone: "neutral" };
+  if (/marc|elij|elig|rellen|escrib|apunt/.test(t)) return { icon: "pencil", tone: "neutral" };
+  if (/registro|semana|tabla/.test(t)) return { icon: "table", tone: "neutral" };
+  return { icon: "spark", tone: "neutral" };
+}
+
+function renderBlock(b: Block, tone: "neutral" | "yes" | "no") {
+  switch (b.kind) {
+    case "purpose":
+    case "meta":
+      return "";
+    case "heading":
+      return "";
+    case "rule":
+      return "";
+    case "table":
+      return renderTable(b.lines);
+    case "script":
+      return `<div class="script"><span class="quote" aria-hidden="true">“</span>${b.lines
+        .map((l) =>
+          /^(\.\.\.|…)$/.test(l)
+            ? '<p class="pause"><i></i><i></i><i></i><span>pausa</span></p>'
+            : `<p class="say">${inline(l.replace(/^["«“]|["»”]$/g, ""))}</p>`,
+        )
+        .join("")}</div>`;
+    case "ol":
+      return `<ol class="steps">${b.items
+        .map(
+          (it, n) =>
+            `<li><span class="num">${String(n + 1).padStart(2, "0")}</span><div><p class="lead">${inline(it.lead)}</p>${it.extra
+              .map((e) => `<p class="${/^ejemplo/i.test(e) ? "ex" : "sub"}">${inline(e)}</p>`)
+              .join("")}</div></li>`,
+        )
+        .join("")}</ol>`;
+    case "abc":
+      return `<ol class="options">${b.items
+        .map((it, n) => `<li><span class="letter">${String.fromCharCode(65 + n)}</span><p>${inline(it.lead)}</p></li>`)
+        .join("")}</ol>`;
+    case "ul":
+      return `<ul class="bullets ${tone}">${b.items
+        .map(
+          (it) =>
+            `<li>${tone === "neutral" ? '<i class="dot"></i>' : icon(tone === "yes" ? "check" : "cross")}<span>${inline(it.lead)}</span></li>`,
+        )
+        .join("")}</ul>`;
+    case "p": {
+      const note = /^(escala|nota|fuente|adaptado)/i.test(b.lines[0] ?? "");
+      if (note) return `<p class="note">${icon("note")}<span>${b.lines.map(inline).join("<br />")}</span></p>`;
+      return `<p>${b.lines.map(inline).join("<br />")}</p>`;
+    }
+  }
+}
+
+/** Peso aproximado de un bloque en líneas impresas, para decidir si su apartado puede ir entero. */
+function weight(b: Block) {
+  switch (b.kind) {
+    case "table":
+      return b.lines.length * 2.5;
+    case "script":
+      return b.lines.length * 1.5;
+    case "ol":
+    case "abc":
+    case "ul":
+      return b.items.reduce((n, it) => n + 1.5 + it.extra.length, 0);
+    case "p":
+      return b.lines.length;
+    default:
+      return 0;
+  }
+}
+
+/**
+ * Agrupa en apartados: cada encabezado abre una tarjeta con su icono; lo anterior al primero va suelto.
+ * Los apartados cortos no se parten entre páginas; los largos sí, repitiendo el borde de la tarjeta.
+ */
+function renderBody(blocks: Block[]) {
+  const out: string[] = [];
+  let current: { head: string; parts: string[]; w: number } | null = null;
+  let tone: "neutral" | "yes" | "no" = "neutral";
+  const flush = () => {
+    if (!current) return;
+    out.push(
+      current.head.replace("{keep}", current.w <= 16 ? " keep" : "") + current.parts.join("") + "</div></section>",
+    );
+    current = null;
+  };
+  for (const b of blocks) {
+    if (b.kind === "heading") {
+      flush();
+      const kind = sectionKind(b.text);
+      tone = kind.tone;
+      current = {
+        head: `<section class="sec ${kind.tone}{keep}"><header><span class="badge">${icon(kind.icon)}</span><h2>${inline(b.text)}</h2></header><div class="sec-body">`,
+        parts: [],
+        w: 0,
+      };
+      continue;
+    }
+    if (b.kind === "rule") {
+      flush();
+      tone = "neutral";
+      continue;
+    }
+    const html = renderBlock(b, tone);
+    if (!html) continue;
+    if (current) {
+      current.parts.push(html);
+      current.w += weight(b);
+    } else out.push(`<div class="loose">${html}</div>`);
+  }
+  flush();
+  return { html: out.join("\n") };
+}
+
+export type SheetParts = Sheet & { purpose: string | null; meta: { label: string; value: string }[] };
+
+export function renderSheet(text: string): SheetParts {
   const lines = text.replace(/\r\n/g, "\n").trim().split("\n");
   const title = titleCase((lines.shift() ?? "").replace(/^#+\s*/, "").trim());
   // La línea "[nombre] · [fecha]" se convierte en los campos del pie.
-  const body = lines.filter((l) => !SIGNATURE.test(l.trim()));
-  return { title, html: renderBlocks(parse(body)) };
+  const blocks = parse(lines.filter((l) => !SIGNATURE.test(l.trim())));
+  const purposeBlock = blocks.find((b) => b.kind === "purpose");
+  const meta = blocks
+    .filter((b): b is Extract<Block, { kind: "meta" }> => b.kind === "meta")
+    .flatMap((b) => b.items)
+    .map((m) => {
+      const [label, ...rest] = m.split(":");
+      return { label: inline(label.trim()), value: inline(rest.join(":").trim()) };
+    });
+  const { html } = renderBody(blocks);
+  return { title, html, purpose: purposeBlock?.kind === "purpose" ? inline(purposeBlock.text) : null, meta };
 }

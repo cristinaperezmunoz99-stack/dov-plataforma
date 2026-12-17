@@ -22,7 +22,16 @@ export function isPrintableResource(language: string | undefined, text: string) 
   return text.trim().split("\n").length >= 3;
 }
 
-const LABELS = { brand: t.brand, tag: t.tag, name: t.signName, date: t.signDate, footer: t.footer };
+const LABELS = {
+  brand: t.brand,
+  tag: t.tag,
+  purpose: t.purpose,
+  closeTitle: t.closeTitle,
+  name: t.signName,
+  date: t.signDate,
+  footer: t.footer,
+  site: t.site,
+};
 
 /** Imprime el documento en un iframe oculto, sin scripts; el navegador ofrece «Guardar como PDF». */
 async function printDocument(html: string) {
