@@ -13,10 +13,10 @@
 <h1 style="margin:0 0 16px;font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:28px;line-height:1.2;color:#222222;">Confirma tu email</h1>
 <p style="margin:0 0 14px;font-size:16px;line-height:1.6;color:#222222;">Hola,</p><p style="margin:0 0 14px;font-size:16px;line-height:1.6;color:#222222;">Ya casi está. Confirma tu email para activar tu cuenta y empezar tu prueba gratuita de 7 días con los asistentes.</p><p style="margin:0 0 14px;font-size:16px;line-height:1.6;color:#222222;">En la plataforma organizas tu trabajo por casos, identificados con un código y sin datos personales de tus pacientes, y los asistentes trabajan sobre lo que ya tienes guardado.</p>
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px 0;"><tr><td style="background:#5b49e0;border-radius:999px;">
-<a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 28px;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;">Confirmar mi email</a>
+<a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=email&amp;next=/dashboard" style="display:inline-block;padding:14px 28px;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;">Confirmar mi email</a>
 </td></tr></table>
 <p style="margin:0;font-size:14px;line-height:1.6;color:#5a4e49;">Si no has creado una cuenta en Asistentes, ignora este correo.</p>
-<p style="margin:24px 0 0;font-size:13px;line-height:1.5;color:#5a4e49;">Si el botón no funciona, copia este enlace en tu navegador:<br><a href="{{ .ConfirmationURL }}" style="color:#5b49e0;word-break:break-all;">{{ .ConfirmationURL }}</a></p>
+<p style="margin:24px 0 0;font-size:13px;line-height:1.5;color:#5a4e49;">Si el botón no funciona, copia este enlace en tu navegador:<br><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=email&amp;next=/dashboard" style="color:#5b49e0;word-break:break-all;">{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=email&amp;next=/dashboard</a></p>
 </td></tr>
 <tr><td style="background:#f7e2d7;padding:18px 32px;font-size:12px;line-height:1.5;color:#5a4e49;">
 Asistentes es un espacio de trabajo para psicólogos. Los asistentes apoyan tu trabajo; el criterio clínico es siempre tuyo.<br>darleotravuelta.com

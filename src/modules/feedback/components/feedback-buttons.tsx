@@ -16,7 +16,16 @@ function Thumb({ down = false }: { down?: boolean }) {
   );
 }
 
-export function FeedbackButtons({ messageId, initial }: { messageId: string; initial?: FeedbackValue }) {
+export function FeedbackButtons({
+  messageId,
+  initial,
+  onMoveToChat,
+}: {
+  messageId: string;
+  initial?: FeedbackValue;
+  /** Lleva el texto al cuadro del chat cuando el usuario ha escrito una pregunta para el asistente. */
+  onMoveToChat?: (text: string) => void;
+}) {
   const [value, setValue] = useState<FeedbackValue | null>(initial ?? null);
   const [askComment, setAskComment] = useState(false);
   const [comment, setComment] = useState(initial?.comment ?? "");
@@ -42,6 +51,15 @@ export function FeedbackButtons({ messageId, initial }: { messageId: string; ini
       setAskComment(false);
       setNotice(t.thanks);
     });
+  }
+
+  function moveToChat() {
+    const text = comment.trim();
+    if (!text || !onMoveToChat) return;
+    onMoveToChat(text);
+    setComment(value?.comment ?? "");
+    setNotice(null);
+    setAskComment(false);
   }
 
   const base = "inline-flex h-9 items-center gap-1.5 rounded-full border-2 px-3 text-body-sm transition-colors disabled:opacity-60";
@@ -71,12 +89,17 @@ export function FeedbackButtons({ messageId, initial }: { messageId: string; ini
         </button>
       </div>
       {askComment && value ? (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 rounded-md bg-surface-sunken p-4">
+          <p className="text-label font-semibold text-ink">{t.commentTitle}</p>
+          <p id={`fb-note-${messageId}`} className="text-caption text-ink-muted">
+            {t.notChat}
+          </p>
           <label htmlFor={`fb-${messageId}`} className="text-caption text-ink-muted">
             {value.rating === "down" ? t.commentDown : t.commentUp}
           </label>
           <textarea
             id={`fb-${messageId}`}
+            aria-describedby={`fb-note-${messageId}`}
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             rows={2}
@@ -84,10 +107,15 @@ export function FeedbackButtons({ messageId, initial }: { messageId: string; ini
             placeholder={t.placeholder}
             className="w-full rounded-md border-2 border-border-strong bg-surface px-4 py-3 text-body-sm text-ink placeholder:text-ink-muted"
           />
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-x-4 gap-y-2">
             <button type="button" disabled={pending || !comment.trim()} onClick={sendComment} className="text-label font-semibold text-primary disabled:opacity-60">
               {t.send}
             </button>
+            {onMoveToChat && comment.trim() ? (
+              <button type="button" disabled={pending} onClick={moveToChat} className="text-label text-ink underline disabled:opacity-60">
+                {t.moveToChat}
+              </button>
+            ) : null}
             <button type="button" onClick={() => setAskComment(false)} className="text-label text-ink-muted hover:text-ink">
               {t.skip}
             </button>

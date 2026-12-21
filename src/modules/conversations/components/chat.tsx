@@ -142,6 +142,12 @@ export function Chat({
     }
   }
 
+  /** Añade texto al cuadro del chat sin enviarlo ni pisar lo que ya estuviera escrito. */
+  function moveToChat(text: string) {
+    setInput((prev) => (prev.trim() ? `${prev.trimEnd()}\n${text}` : text));
+    document.getElementById("chat-input")?.focus();
+  }
+
   async function stop() {
     const id = liveIdRef.current;
     if (!id || stopping) return;
@@ -224,7 +230,11 @@ export function Chat({
                             targets={targets}
                           />
                           {!m.id.startsWith("a-") ? (
-                            <FeedbackButtons messageId={m.id} initial={feedback[m.id]} />
+                            <FeedbackButtons
+                              messageId={m.id}
+                              initial={feedback[m.id]}
+                              onMoveToChat={disabled ? undefined : moveToChat}
+                            />
                           ) : null}
                         </>
                       ) : null}
